@@ -4,7 +4,7 @@
 // ==================================================
 
 const GITHUB_URL =
-  "https://raw.githubusercontent.com/moniquestuurman/atlantic-crossing/main/widget/main.js";
+  "https://raw.githubusercontent.com/moniquestuurman/atlantic-crossing/main/widget/main.js?update=1";
 
 const MODULE_NAME = "MauiAtlanticMain";
 
