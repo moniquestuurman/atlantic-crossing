@@ -12,7 +12,7 @@ Installatie
 
 1. Installeer Scriptable via de App Store.
 2. Open de repository: https://github.com/moniquestuurman/atlantic-crossing
-3. Open het bestand Maui Atlantic Crossing.js (de vaste loader).
+3. Open het bestand Maui Atlantic Crossing.js in de hoofdmap van de repository.
 4. Kopieer de volledige code.
 5. Maak in Scriptable een nieuw script met de naam Maui Atlantic Crossing.
 6. Plak de code en sla het script op.
