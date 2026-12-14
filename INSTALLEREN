@@ -1,0 +1,41 @@
+Maui Atlantic Crossing – Installatie
+
+Deze Scriptable-widget toont de actuele oversteek van de zeilboot Maui (Bavaria 38 Cruiser) van Mindelo naar Barbados.
+
+Benodigdheden
+
+* iPhone of iPad
+* De app Scriptable
+* Internetverbinding
+
+Installatie
+
+1. Installeer Scriptable via de App Store.
+2. Open de repository: https://github.com/moniquestuurman/atlantic-crossing
+3. Open het bestand Maui Atlantic Crossing.js (de vaste loader).
+4. Kopieer de volledige code.
+5. Maak in Scriptable een nieuw script met de naam Maui Atlantic Crossing.
+6. Plak de code en sla het script op.
+7. Voeg Scriptable toe als widget op het beginscherm.
+8. Selecteer bij de widgetinstellingen het script Maui Atlantic Crossing.
+
+Automatische updates
+
+De widget haalt de centrale code op uit GitHub wanneer het script wordt uitgevoerd.
+
+Bij een verbindingsprobleem gebruikt de loader de laatst lokaal opgeslagen versie.
+
+Nieuwe versies hoeven daardoor niet opnieuw handmatig geïnstalleerd te worden.
+
+Gegevensbronnen
+
+* Garmin MapShare: GPS-positie en track.
+* Maui API: accu, wind, zonne-energie en AIS.
+* Open-Meteo: windverwachting en oceaanstroming.
+* OpenStreetMap: kaartmateriaal.
+
+Belangrijk
+
+De berekende weers-ETA en het gebruikte snelheidsmodel zijn indicatief. De widget is uitsluitend bedoeld voor informatie en niet voor navigatie of veiligheidsbeslissingen.
+
+De Garmin MapShare-feed is openbaar toegankelijk. Gebruikers van deze widget kunnen de positie en track van Maui bekijken.
