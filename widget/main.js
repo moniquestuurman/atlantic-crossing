@@ -1544,10 +1544,10 @@ async function makeMap(track, boat, ais) {
 
   addLabel(
     ctx,
-    "BARBADOS",
-    destination.x - 95,
+    "BRIDGETOWN",
+    destination.x - 110,
     destination.y - 10,
-    90
+    105
   );
 
   circle(ctx, current, 12, C.yellow, C.blue);
