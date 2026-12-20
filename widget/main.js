@@ -1545,9 +1545,9 @@ async function makeMap(track, boat, ais) {
   addLabel(
     ctx,
     "BRIDGETOWN",
-    destination.x - 110,
+    destination.x - 105,
     destination.y - 10,
-    105
+    95
   );
 
   circle(ctx, current, 12, C.yellow, C.blue);
