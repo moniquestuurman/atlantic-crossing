@@ -1,9 +1,9 @@
 // ==================================================
-// MAUI - ATLANTIC CROSSING 2.16
+// MAUI - ATLANTIC CROSSING 2.17
 // Scriptable widget voor iPhone en iPad
 //
 // GPS: Garmin MapShare
-// Accu / actuele wind / solar / AIS: Maui API
+// Accu / actuele wind / solar: Maui API
 // Weer-ETA: Open-Meteo wind + oceaanstroming
 //
 // Vertrek: 11 december 2026 om 14:00 Nederlandse tijd (13:00 UTC)
@@ -11,13 +11,17 @@
 // Boot: Bavaria 38 Cruiser
 //
 // Achtergrondmodi:
-// - Kerstmodus: 25 en 26 december; wisselt elke 10 minuten.
+// - Bijnakerst: alleen 24 december, vaste achtergrond.
+// - Kerstmodus: 25 december en 26 december tot 12:00 uur.
+// - Op 26 december vanaf 12:00 uur mag landinzicht (vanaf 90%)
+//   de kerstachtergrond overschrijven.
+// - Zonder landinzicht blijft de kerstmodus actief tot het einde van 26 december.
+// - Kerstachtergronden wisselen elke 10 minuten.
 // - Kerstman komt tweemaal zo vaak voor als iedere andere kerstafbeelding.
 // - Halverwege: 49% t/m 56% routevoortgang.
 // - We zijn er bijna: vanaf 90% routevoortgang.
 // - We zijn er: binnen 3 NM van Barbados; blijft daarna actief.
-// - Kerstmodus heeft altijd voorrang.
-// - MAUI is tijdens kerst rood, groen, rood, groen.
+// - MAUI is tijdens de kerstmodus rood, groen, rood, groen.
 //
 // Wijzigingen 2.14:
 // - Stroming van Open-Meteo is km/u: omrekening naar knopen gecorrigeerd.
@@ -114,11 +118,32 @@ const PROGRESS_AFBEELDINGEN = {
 const KERST_WISSEL_INTERVAL_MS = 10 * 60 * 1000;
 const AANKOMST_GRENS_NM = 3;
 
-function isKerstmodus(date) {
+function isBijnakerstmodus(date) {
+  return date.getMonth() === 11 && date.getDate() === 24;
+}
+
+function isKerstdatum(date) {
   return (
     date.getMonth() === 11 &&
     (date.getDate() === 25 || date.getDate() === 26)
   );
+}
+
+function isNaKerstgrens(date) {
+  return (
+    date.getMonth() === 11 &&
+    date.getDate() === 26 &&
+    date.getHours() >= 12
+  );
+}
+
+function isKerstmodus(date, progress = 0) {
+  if (!isKerstdatum(date)) return false;
+
+  // Op 26 december mag landinzicht vanaf 12:00 uur kerst overschrijven.
+  if (isNaKerstgrens(date) && progress >= 90) return false;
+
+  return true;
 }
 
 function kerstAfbeeldingIndex(date) {
@@ -163,7 +188,17 @@ async function laadAchtergrond(widget, url, label) {
 }
 
 async function stelAchtergrondIn(widget, date, progress, remaining) {
-  if (isKerstmodus(date)) {
+  // 24 december: vaste Bijnakerst-achtergrond, zonder andere moduswijzigingen.
+  if (isBijnakerstmodus(date)) {
+    await laadAchtergrond(
+      widget,
+      IMAGE_BASE + "kerst/bijnakerst.jpeg",
+      "Bijnakerst-achtergrond"
+    );
+    return "bijnakerst";
+  }
+
+  if (isKerstmodus(date, progress)) {
     const index = kerstAfbeeldingIndex(date);
     const url = KERST_AFBEELDINGEN[index];
 
@@ -171,7 +206,7 @@ async function stelAchtergrondIn(widget, date, progress, remaining) {
     return "kerst";
   }
 
-  // Buiten de kerstperiode de standaardachtergrond als uitgangspunt.
+  // Buiten een actieve kerstachtergrond de standaardachtergrond als uitgangspunt.
   widget.backgroundColor = C.bg;
 
   let url = null;
@@ -198,12 +233,28 @@ async function stelAchtergrondIn(widget, date, progress, remaining) {
   return mode;
 }
 
-function volgendeVerversing(date) {
-  if (isKerstmodus(date)) {
+function volgendeVerversing(date, progress = 0) {
+  if (isKerstmodus(date, progress)) {
     const nextInterval =
       Math.floor(date.getTime() / KERST_WISSEL_INTERVAL_MS) + 1;
 
-    return new Date(nextInterval * KERST_WISSEL_INTERVAL_MS);
+    let nextDate = new Date(
+      nextInterval * KERST_WISSEL_INTERVAL_MS
+    );
+
+    // Zorg dat de grens van 12:00 uur op 26 december niet wordt gemist.
+    if (
+      date.getMonth() === 11 &&
+      date.getDate() === 26 &&
+      date.getHours() < 12
+    ) {
+      const noon = new Date(date);
+      noon.setHours(12, 0, 0, 0);
+
+      if (noon < nextDate) nextDate = noon;
+    }
+
+    return nextDate;
   }
 
   return new Date(date.getTime() + 30 * 60 * 1000);
@@ -1293,7 +1344,7 @@ async function loadTile(zoom, x, y) {
   req.timeoutInterval = 8;
 
   req.headers = {
-    "User-Agent": "MauiScriptableWidget/2.16"
+    "User-Agent": "MauiScriptableWidget/2.17"
   };
 
   const img = await req.loadImage();
@@ -1377,7 +1428,7 @@ function prepareTrack(allTrack, boat, started) {
 // KAART MAKEN
 // ==================================================
 
-async function makeMap(track, boat, ais) {
+async function makeMap(track, boat) {
   const ctx = new DrawContext();
 
   ctx.size = new Size(MAP_W, MAP_H);
@@ -1524,22 +1575,6 @@ async function makeMap(track, boat, ais) {
     75
   );
 
-  for (const ship of ais) {
-    if (!validPosition(ship.lat, ship.lon)) continue;
-
-    const p = mapPointZoomed(
-      ship.lat,
-      ship.lon
-    );
-
-    if (
-      p.x < 0 || p.x > MAP_W ||
-      p.y < 0 || p.y > MAP_H
-    ) continue;
-
-    circle(ctx, p, 4, C.grey, C.white);
-  }
-
   circle(ctx, destination, 7, C.red, C.white);
 
   addLabel(
@@ -1579,13 +1614,15 @@ async function main() {
   const widget = new ListWidget();
 
   const nu = new Date();
-  const kerst = isKerstmodus(nu);
+  let kerst = isKerstmodus(nu, 0);
+  let huidigeProgress = 0;
+  const bijnakerst = isBijnakerstmodus(nu);
 
-  // Standaardachtergrond instellen. Tijdens kerst direct de juiste
-  // afbeelding laden; de overige modi worden bepaald zodra GPS bekend is.
+  // Standaardachtergrond instellen. Bijnakerst en kerst worden direct
+  // geladen; de voortgangsmodi worden bepaald zodra GPS bekend is.
   widget.backgroundColor = C.bg;
 
-  if (kerst) {
+  if (bijnakerst || kerst) {
     await stelAchtergrondIn(widget, nu, 0, Infinity);
   }
 
@@ -1676,8 +1713,11 @@ async function main() {
         )
       : 0;
 
-    // Alleen de achtergrond verandert; alle widgetinhoud blijft gelijk.
-    // Kerst is al ingesteld en heeft altijd voorrang.
+    // Alleen de achtergrondmodus wordt hier bijgewerkt.
+    // Op 26 december vanaf 12:00 uur kan landinzicht kerst overschrijven.
+    huidigeProgress = progress;
+    kerst = isKerstmodus(nu, progress);
+
     if (kerst) {
       // Ook tijdens kerst de aankomst registreren, zodat de aankomstmodus
       // na 26 december niet gemist wordt als Maui weer van de bestemming wegvaart.
@@ -1767,10 +1807,6 @@ async function main() {
       );
     }
 
-    const ais = Array.isArray(data.ais)
-      ? data.ais
-      : [];
-
     const lastSeen = boat.timestamp
       ? new Date(boat.timestamp * 1000)
       : null;
@@ -1817,7 +1853,7 @@ async function main() {
     // KAART
     // ------------------------------------------------
 
-    const map = await makeMap(track, boat, ais);
+    const map = await makeMap(track, boat);
 
     const mapRow = widget.addStack();
     mapRow.layoutHorizontally();
@@ -2059,7 +2095,6 @@ async function main() {
     const lastText = last.addText(
       updateText +
       (fromCache ? " (offline)" : "") +
-      "  ·  AIS: " + ais.length +
       "  ·  Trackpunten: " + track.length
     );
 
@@ -2092,7 +2127,7 @@ async function main() {
   // VERVERSING
   // ==================================================
 
-  widget.refreshAfterDate = volgendeVerversing(new Date());
+  widget.refreshAfterDate = volgendeVerversing(new Date(), huidigeProgress);
 
   Script.setWidget(widget);
   Script.complete();
